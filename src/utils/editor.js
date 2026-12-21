@@ -116,6 +116,19 @@ export const openEditor = function (cell, empty, e) {
                     options.type = obj.options.columns[x].options.type;
                 }
                 jSuites.dropdown(editor, options);
+                if (options.multiple) {
+                    // Tab commits the cell instead of toggling the highlighted dropdown item.
+                    editor.addEventListener('keydown', (event) => {
+                        if (event.key === 'Tab') {
+                            closeEditor.call(obj, cell, true);
+                        }
+                    });
+
+                    if (!options.autocomplete) {
+                        editor.tabIndex = -1;
+                        editor.focus({ preventScroll: true });
+                    }
+                }
             } else if (obj.options.columns && obj.options.columns[x] && (obj.options.columns[x].type == 'calendar' || obj.options.columns[x].type == 'color')) {
                 // Value
                 const value = obj.options.data[y][x];
