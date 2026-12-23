@@ -1608,6 +1608,21 @@ export const scrollControls = function (e) {
     }
 };
 
+// Runs before the jSuites dropdown handler, which unselects the highlighted option on Tab when it is already selected
+const keyDownCaptureControls = function (e) {
+    const current = libraryBase.jspreadsheet.current;
+    if (e.which == 9 && current && current.edition) {
+        const column = current.options.columns && current.options.columns[current.edition[2]];
+        if (column && column.type == 'dropdown' && !column.multiple) {
+            const dropdown = current.edition[0].children[0].dropdown;
+            if (dropdown && dropdown.items[dropdown.currentIndex] && dropdown.items[dropdown.currentIndex].selected) {
+                // Keep the current value and close the editor
+                closeEditor.call(current, current.edition[0], true);
+            }
+        }
+    }
+};
+
 export const setEvents = function (root) {
     destroyEvents(root);
     root.addEventListener('mouseup', mouseUpControls);
@@ -1622,6 +1637,7 @@ export const setEvents = function (root) {
     root.addEventListener('touchcancel', touchEndControls);
     root.addEventListener('touchmove', touchEndControls);
     document.addEventListener('keydown', keyDownControls);
+    document.addEventListener('keydown', keyDownCaptureControls, true);
 };
 
 export const destroyEvents = function (root) {
@@ -1636,4 +1652,5 @@ export const destroyEvents = function (root) {
     root.removeEventListener('touchend', touchEndControls);
     root.removeEventListener('touchcancel', touchEndControls);
     document.removeEventListener('keydown', keyDownControls);
+    document.removeEventListener('keydown', keyDownCaptureControls, true);
 };
