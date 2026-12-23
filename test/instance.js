@@ -85,4 +85,25 @@ describe('Create a jspreadsheet instance', () => {
         expect(headerWorksheets.children[1].innerHTML).to.include('Employees');
         expect(headerWorksheets.children[1].innerHTML).not.to.include('Countries');
     });
+
+    it('and the element ids are unique when there is more than one spreadsheet', () => {
+        const first = document.createElement('div');
+        const second = document.createElement('div');
+        root.appendChild(first);
+        root.appendChild(second);
+
+        jspreadsheet(first, {
+            worksheets: [{ minDimensions: [3, 3] }],
+        });
+        jspreadsheet(second, {
+            worksheets: [{ minDimensions: [3, 3] }],
+        });
+
+        // each spreadsheet has its own helper textarea
+        expect(root.querySelectorAll('.jss_textarea').length).to.eq(2);
+
+        const ids = Array.from(root.querySelectorAll('[id]')).map((element) => element.id);
+
+        expect(ids.length).to.eq(new Set(ids).size);
+    });
 });
