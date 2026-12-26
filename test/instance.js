@@ -85,4 +85,23 @@ describe('Create a jspreadsheet instance', () => {
         expect(headerWorksheets.children[1].innerHTML).to.include('Employees');
         expect(headerWorksheets.children[1].innerHTML).not.to.include('Countries');
     });
+
+    for (const empty of [true, false]) {
+        it(`passes empty=${empty} to a custom editor after the event`, () => {
+            let received;
+            const editor = {
+                openEditor(cell, value, x, y, instance, options, event, flag) {
+                    received = [value, event, flag];
+                },
+            };
+            const [worksheet] = jspreadsheet(root, {
+                worksheets: [{ data: [['Original']], columns: [{ type: editor }] }],
+            });
+            const event = new KeyboardEvent('keydown');
+
+            worksheet.openEditor(worksheet.getCell('A1'), empty, event);
+
+            expect(received).to.deep.equal(['Original', event, empty]);
+        });
+    }
 });
