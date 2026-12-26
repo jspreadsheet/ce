@@ -90,9 +90,9 @@ export default function App() {
 
 <script>
 import { ref } from 'vue';
-import { Spreadsheet } from 'jspreadsheet-ce';
+import { Spreadsheet } from '@jspreadsheet-ce/vue';
 import 'jsuites/dist/jsuites.css';
-import 'jspreadsheet-ce/dist/spreadsheet.css';
+import 'jspreadsheet-ce/dist/jspreadsheet.css';
 
 export default {
   name: 'App',

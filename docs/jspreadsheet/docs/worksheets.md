@@ -253,7 +253,7 @@ export default function App() {
 </template>
 
 <script>
-import { Spreadsheet, Worksheet } from "jspreadsheet-ce/dist/vue";
+import { Spreadsheet, Worksheet } from "@jspreadsheet-ce/vue";
 import "jsuites/dist/jsuites.css";
 import "jspreadsheet-ce/dist/jspreadsheet.css";
 
