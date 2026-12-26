@@ -95,7 +95,8 @@ declare namespace jspreadsheet {
             y: number,
             instance: WorksheetInstance,
             options: Column,
-            e: KeyboardEvent | MouseEvent | TouchEvent | undefined
+            e: KeyboardEvent | MouseEvent | TouchEvent | undefined,
+            empty?: boolean
         ) => void;
 
         /**
