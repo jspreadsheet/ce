@@ -1635,5 +1635,6 @@ export const destroyEvents = function (root) {
     root.removeEventListener('touchstart', touchStartControls);
     root.removeEventListener('touchend', touchEndControls);
     root.removeEventListener('touchcancel', touchEndControls);
+    root.removeEventListener('touchmove', touchEndControls);
     document.removeEventListener('keydown', keyDownControls);
 };

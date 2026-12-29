@@ -60,6 +60,10 @@ libraryBase.jspreadsheet.destroy = function (element, destroyEventHandlers) {
         libraryBase.jspreadsheet.spreadsheet.splice(spreadsheetIndex, 1);
 
         const root = element.spreadsheet.config.root || document;
+        element.spreadsheet.contextMenu.contextmenu.close();
+        if (libraryBase.jspreadsheet.current && libraryBase.jspreadsheet.current.parent === element.spreadsheet) {
+            libraryBase.jspreadsheet.current = null;
+        }
 
         element.spreadsheet = null;
         element.innerHTML = '';
@@ -71,10 +75,10 @@ libraryBase.jspreadsheet.destroy = function (element, destroyEventHandlers) {
 };
 
 libraryBase.jspreadsheet.destroyAll = function () {
-    for (let spreadsheetIndex = 0; spreadsheetIndex < libraryBase.jspreadsheet.spreadsheet.length; spreadsheetIndex++) {
-        const spreadsheet = libraryBase.jspreadsheet.spreadsheet[spreadsheetIndex];
-
-        libraryBase.jspreadsheet.destroy(spreadsheet.element);
+    // destroy() removes the current entry from the list.
+    const spreadsheets = libraryBase.jspreadsheet.spreadsheet;
+    for (let i = spreadsheets.length - 1; i >= 0; i--) {
+        libraryBase.jspreadsheet.destroy(spreadsheets[i].element, true);
     }
 };
 
