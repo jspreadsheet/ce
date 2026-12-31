@@ -207,6 +207,76 @@ describe('Paste', () => {
         ]);
     });
 
+    it('keeps an explicit paste target even when the first selected row is hidden', () => {
+        const sheet = jspreadsheet(root, { worksheets: [{ minDimensions: [2, 3] }] })[0];
+        sheet.hideRow(0);
+        sheet.updateSelectionFromCoords(1, 0, 1, 2);
+        sheet.paste(1, 0, 'Honda');
+
+        expect(sheet.getColumnData(1)).to.eql(['Honda', 'Honda', 'Honda']);
+    });
+
+    it('skips hidden rows after an explicit single-cell target without inserting extra rows', () => {
+        const sheet = jspreadsheet(root, { worksheets: [{ minDimensions: [1, 3] }] })[0];
+        sheet.hideRow([0, 1]);
+        sheet.updateSelectionFromCoords(0, 0, 0, 0);
+        sheet.paste(0, 0, 'X\nY');
+
+        expect(sheet.getColumnData(0)).to.eql(['X', '', 'Y']);
+    });
+
+    const createClipboardSheet = async (options) => {
+        const workbook = await new Promise((onload) => {
+            jspreadsheet(root, { worksheets: [options], onload });
+        });
+        return workbook.worksheets[0];
+    };
+
+    const pasteFromClipboard = (text) => {
+        const event = new window.Event('paste');
+        event.clipboardData = { getData: () => text };
+        document.dispatchEvent(event);
+    };
+
+    it('ignores clipboard pastes when every selected row is hidden', async () => {
+        const sheet = await createClipboardSheet({ data: [['A'], ['B']] });
+        sheet.hideRow([0, 1]);
+        sheet.updateSelectionFromCoords(0, null, 0, null);
+        pasteFromClipboard('X');
+
+        expect(sheet.getColumnData(0)).to.eql(['A', 'B']);
+        expect(sheet.history).to.be.empty;
+    });
+
+    for (const [name, selection] of [
+        ['a whole column', [1, null, 1, null]],
+        ['a bottom-up selection', [1, 5, 1, 1]],
+    ]) {
+        it(`pastes a styled block into the visible rows of ${name}`, async () => {
+            const sheet = await createClipboardSheet({ data: [['X'], ['Y']], minDimensions: [2, 7] });
+            sheet.setStyle('A1', 'borderColor', 'red');
+            sheet.setStyle('A2', 'borderColor', 'blue');
+            sheet.updateSelectionFromCoords(0, 0, 0, 1);
+            sheet.copy();
+            sheet.hideRow([0, 3, 6]);
+            sheet.updateSelectionFromCoords(...selection);
+
+            pasteFromClipboard(sheet.data);
+
+            const expected = ['', 'X', 'Y', '', 'X', 'Y', ''];
+            expect(sheet.getColumnData(1)).to.eql(expected);
+            expect(sheet.getStyle('B1', 'borderColor')).to.equal('');
+            expect(sheet.getStyle('B5', 'borderColor')).to.equal('red');
+            expect(sheet.getStyle('B6', 'borderColor')).to.equal('blue');
+            sheet.undo();
+            expect(sheet.getColumnData(1)).to.eql(Array(7).fill(''));
+            expect(sheet.getStyle('B6', 'borderColor')).to.equal('');
+            sheet.redo();
+            expect(sheet.getColumnData(1)).to.eql(expected);
+            expect(sheet.getStyle('B6', 'borderColor')).to.equal('blue');
+        });
+    }
+
     it('see https://github.com/jspreadsheet/ce/pull/1717#issuecomment-2576060698', () => {
         let sheet = jspreadsheet(root, {
             worksheets: [

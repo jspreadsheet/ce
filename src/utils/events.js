@@ -5,7 +5,7 @@ import libraryBase from './libraryBase.js';
 import { down, first, last, left, right, up } from './keys.js';
 import { isColMerged, isRowMerged } from './merges.js';
 import { copyData, removeCopySelection, resetSelection, selectAll, updateCornerPosition, updateSelectionFromCoords } from './selection.js';
-import { copy, paste } from './copyPaste.js';
+import { copy, pasteSelection } from './copyPaste.js';
 import { openFilter } from './filter.js';
 import { loadDown, loadUp } from './lazyLoading.js';
 import { setWidth } from './columns.js';
@@ -797,20 +797,10 @@ const pasteControls = function (e) {
         if (!libraryBase.jspreadsheet.current.edition) {
             if (libraryBase.jspreadsheet.current.options.editable != false) {
                 if (e && e.clipboardData) {
-                    paste.call(
-                        libraryBase.jspreadsheet.current,
-                        libraryBase.jspreadsheet.current.selectedCell[0],
-                        libraryBase.jspreadsheet.current.selectedCell[1],
-                        e.clipboardData.getData('text')
-                    );
+                    pasteSelection.call(libraryBase.jspreadsheet.current, e.clipboardData.getData('text'));
                     e.preventDefault();
                 } else if (window.clipboardData) {
-                    paste.call(
-                        libraryBase.jspreadsheet.current,
-                        libraryBase.jspreadsheet.current.selectedCell[0],
-                        libraryBase.jspreadsheet.current.selectedCell[1],
-                        window.clipboardData.getData('text')
-                    );
+                    pasteSelection.call(libraryBase.jspreadsheet.current, window.clipboardData.getData('text'));
                 }
             }
         }
@@ -1012,8 +1002,8 @@ const defaultContextMenu = function (worksheet, x, y, role) {
                 onclick: function () {
                     if (worksheet.selectedCell) {
                         navigator.clipboard.readText().then(function (text) {
-                            if (text) {
-                                paste.call(worksheet, worksheet.selectedCell[0], worksheet.selectedCell[1], text);
+                            if (text && worksheet.selectedCell) {
+                                pasteSelection.call(worksheet, text);
                             }
                         });
                     }
