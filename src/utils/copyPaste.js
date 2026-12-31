@@ -237,7 +237,8 @@ export const paste = function (x, y, data) {
     const ey = obj.selectedCell[3];
 
     const w = ex - x + 1;
-    const h = ey - y + 1;
+    // Count only the rows that downGet can reach from the paste target.
+    const h = obj.rows.slice(y, Number(ey) + 1).filter((row) => row.element.style.display !== 'none').length;
 
     // Modify data to allow wor extending paste range in multiples of input range
     const srcW = data[0].length;

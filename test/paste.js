@@ -169,6 +169,44 @@ describe('Paste', () => {
         ]);
     });
 
+    it('repeats a cell over filtered rows without appending extra rows', () => {
+        const cars = ['BMW', 'Ford', 'BMW', 'Mazda', 'Volvo', 'BMW', 'Suzuki'];
+        const sheet = jspreadsheet(root, {
+            worksheets: [{ filters: true, data: cars.map((car) => [car]) }],
+        })[0];
+
+        sheet.openFilter(0);
+        const dropdown = root.querySelector('.jss_column_filter > div').dropdown;
+        dropdown.setValue(['BMW']);
+        dropdown.close();
+        sheet.updateSelectionFromCoords(0, 0, 0, 5);
+        expect(sheet.getSelectedRows(true)).to.eql([0, 2, 5]);
+
+        sheet.paste(0, 0, 'Honda');
+        sheet.resetFilters();
+        expect(sheet.getData()).to.eql([['Honda'], ['Ford'], ['Honda'], ['Mazda'], ['Volvo'], ['Honda'], ['Suzuki']]);
+
+        sheet.undo();
+        expect(sheet.getData()).to.eql(cars.map((car) => [car]));
+    });
+
+    it('repeats a block when it fits the visible rows of the selection', () => {
+        const sheet = jspreadsheet(root, {
+            worksheets: [{ minDimensions: [2, 5] }],
+        })[0];
+        sheet.hideRow(1);
+        sheet.updateSelectionFromCoords(0, 0, 1, 4);
+        sheet.paste(0, 0, 'A\tB\nC\tD');
+
+        expect(sheet.getData()).to.eql([
+            ['A', 'B'],
+            ['', ''],
+            ['C', 'D'],
+            ['A', 'B'],
+            ['C', 'D'],
+        ]);
+    });
+
     it('see https://github.com/jspreadsheet/ce/pull/1717#issuecomment-2576060698', () => {
         let sheet = jspreadsheet(root, {
             worksheets: [
