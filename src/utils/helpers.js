@@ -261,6 +261,7 @@ export const createFromTable = function (el, options) {
         // Content
         let rowNumber = 0;
         const mergeCells = {};
+        const occupiedUntil = [];
         const rows = {};
         const style = {};
         const classes = {};
@@ -273,45 +274,67 @@ export const createFromTable = function (el, options) {
                     parseHeader(content[j].children[i], i);
                 }
             } else {
-                for (let i = 0; i < content[j].children.length; i++) {
+                const row = options.data[rowNumber];
+                const cells = content[j].children;
+                let i = 0;
+                while (i < cells.length || occupiedUntil[row.length] > rowNumber) {
+                    // A rowspan from an earlier row occupies a column without adding a DOM cell.
+                    if (occupiedUntil[row.length] > rowNumber) {
+                        row.push('');
+                        continue;
+                    }
+
+                    const cell = cells[i++];
+                    const column = row.length;
+                    const cellName = getColumnNameFromId([column, rowNumber]);
+
                     // WickedGrid formula compatibility
-                    let value = content[j].children[i].getAttribute('data-formula');
+                    let value = cell.getAttribute('data-formula');
                     if (value) {
                         if (value.substr(0, 1) != '=') {
                             value = '=' + value;
                         }
                     } else {
-                        value = content[j].children[i].innerHTML;
+                        value = cell.innerHTML;
                     }
-                    options.data[rowNumber].push(value);
-
-                    // Key
-                    const cellName = getColumnNameFromId([i, j]);
+                    row.push(value);
 
                     // Classes
-                    const tmp = content[j].children[i].getAttribute('class');
+                    const tmp = cell.getAttribute('class');
                     if (tmp) {
                         classes[cellName] = tmp;
                     }
 
                     // Merged cells
-                    const mergedColspan = parseInt(content[j].children[i].getAttribute('colspan')) || 0;
-                    const mergedRowspan = parseInt(content[j].children[i].getAttribute('rowspan')) || 0;
-                    if (mergedColspan || mergedRowspan) {
-                        mergeCells[cellName] = [mergedColspan || 1, mergedRowspan || 1];
+                    const colspan = cell.colSpan || 1;
+                    const rowspan = cell.rowSpan || 1;
+                    if (colspan > 1 || rowspan > 1) {
+                        mergeCells[cellName] = [colspan, rowspan];
+
+                        // Jspreadsheet keeps hidden cells under its own merges. HTML tables omit them.
+                        if (cell.getAttribute('data-merged') !== 'true') {
+                            for (let x = column; x < column + colspan; x++) {
+                                if (x > column) {
+                                    row.push('');
+                                }
+                                if (rowspan > 1) {
+                                    occupiedUntil[x] = rowNumber + rowspan;
+                                }
+                            }
+                        }
                     }
 
                     // Avoid problems with hidden cells
-                    if (content[j].children[i].style && content[j].children[i].style.display == 'none') {
-                        content[j].children[i].style.display = '';
+                    if (cell.style && cell.style.display == 'none') {
+                        cell.style.display = '';
                     }
                     // Get style
-                    const s = content[j].children[i].getAttribute('style');
+                    const s = cell.getAttribute('style');
                     if (s) {
                         style[cellName] = s;
                     }
                     // Bold
-                    if (content[j].children[i].classList.contains('styleBold')) {
+                    if (cell.classList.contains('styleBold')) {
                         if (style[cellName]) {
                             style[cellName] += '; font-weight:bold;';
                         } else {
@@ -322,7 +345,7 @@ export const createFromTable = function (el, options) {
 
                 // Row Height
                 if (content[j].style && content[j].style.height) {
-                    rows[j] = { height: content[j].style.height };
+                    rows[rowNumber] = { height: content[j].style.height };
                 }
 
                 // Index
