@@ -219,6 +219,24 @@ export const copy = function (highlighted, delimiter, returnData, includeHeaders
  * @return string value
  */
 export const paste = function (x, y, data) {
+    // An explicit target is always written. Only subsequent rows are skipped by downGet.
+    const rows = this.rows.slice(y, Number(this.selectedCell[3]) + 1);
+    const h = rows.filter((row, i) => i === 0 || row.element.style.display !== 'none').length;
+    return pasteData.call(this, x, y, data, h);
+};
+
+// A whole column can start on a hidden row, and dragging upwards puts the anchor at the bottom.
+export const pasteSelection = function (data) {
+    const [x, y] = this.selectedCell;
+    const rows = this.getSelectedRows(true);
+    if (!rows.length) {
+        return;
+    }
+    const top = rows[0] !== Number(y) ? rows[0] : y;
+    return pasteData.call(this, x, top, data, rows.length);
+};
+
+const pasteData = function (x, y, data, h) {
     const obj = this;
 
     // Controls
@@ -233,11 +251,7 @@ export const paste = function (x, y, data) {
     // Split new line
     data = parseCSV(data, '\t');
 
-    const ex = obj.selectedCell[2];
-    const ey = obj.selectedCell[3];
-
-    const w = ex - x + 1;
-    const h = ey - y + 1;
+    const w = obj.selectedCell[2] - x + 1;
 
     // Modify data to allow wor extending paste range in multiples of input range
     const srcW = data[0].length;
@@ -319,7 +333,7 @@ export const paste = function (x, y, data) {
             obj.skipUpdateTableReferences = true;
             obj.insertColumn(expandedColCount - currentColCount);
         }
-        const hiddenRowCount = obj.rows.slice(rowIndex).filter((x) => x.element.style.display === 'none').length;
+        const hiddenRowCount = obj.rows.slice(rowIndex + 1).filter((x) => x.element.style.display === 'none').length;
         const expandedRowCount = rowIndex + hiddenRowCount + data.length;
         const currentRowCount = obj.rows.length;
         if (expandedRowCount > currentRowCount) {
